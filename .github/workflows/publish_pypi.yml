@@ -1,8 +1,5 @@
 name: Publish to PyPI
-- name: Check syntax and stray fences
-        run: |
-          python -c "import pathlib, sys; f=chr(96)*3; bad=[f'{p}:{i}' for p in pathlib.Path('.').rglob('*') if p.is_file() and (p.suffix in {'.py','.toml','.yml','.yaml'} or p.name=='LICENSE') for i,l in enumerate(p.read_text(encoding='utf-8', errors='ignore').splitlines(),1) if l.lstrip().startswith(f)]; sys.exit('\n'.join(['Stray fences:']+bad) if bad else 0)"
-          python -m compileall -q src
+
 on:
   workflow_dispatch:
   release:
@@ -20,6 +17,39 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
+      - name: Check syntax and stray fences
+        run: |
+          python - <<'EOF'
+          import pathlib
+          import sys
+          import tomllib
+
+          fence = chr(96) * 3
+          bad = []
+          for p in sorted(pathlib.Path(".").rglob("*")):
+              if ".git" in p.parts or not p.is_file():
+                  continue
+              if p.suffix in {".py", ".toml", ".yml", ".yaml"} or p.name == "LICENSE":
+                  lines = p.read_text(encoding="utf-8", errors="ignore").splitlines()
+                  for i, line in enumerate(lines, 1):
+                      if line.lstrip().startswith(fence):
+                          bad.append(f"{p}:{i}")
+              elif p.name == "README.md":
+                  lines = p.read_text(encoding="utf-8", errors="ignore").splitlines()
+                  if lines and lines[0].lstrip().startswith(fence):
+                      bad.append(f"{p}:1")
+
+          if bad:
+              print("Stray markdown fences found:")
+              for item in bad:
+                  print(f"  - {item}")
+              sys.exit(1)
+
+          with open("pyproject.toml", "rb") as f:
+              tomllib.load(f)
+          print("OK: no stray fences found and pyproject.toml is valid.")
+          EOF
+          python -m compileall -f -q src
       - name: Build sdist and wheel
         run: |
           python -m pip install --upgrade pip build
