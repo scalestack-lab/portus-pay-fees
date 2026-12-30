@@ -1,0 +1,66 @@
+name: Publish Zenodo Dataset
+
+on:
+  schedule:
+    - cron: "15 7 1 * *"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Build files only without calling Zenodo"
+        type: boolean
+        default: false
+      sandbox:
+        description: "Target sandbox.zenodo.org instead of production"
+        type: boolean
+        default: false
+      publish:
+        description: "Publish DOI immediately (unchecked = save as draft)"
+        type: boolean
+        default: true
+      force:
+        description: "Create a new version even if JSON hash is unchanged"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  zenodo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Check stray fences & Python syntax
+        run: |
+          python - <<'EOF'
+          import pathlib, sys
+          fence = chr(96) * 3
+          bad = [
+              f"{p}:{i}"
+              for p in sorted(pathlib.Path(".").rglob("*"))
+              if ".git" not in p.parts and p.is_file() and p.suffix in {".py", ".yml", ".yaml"}
+              for i, line in enumerate(p.read_text(encoding="utf-8", errors="ignore").splitlines(), 1)
+              if line.lstrip().startswith(fence)
+          ]
+          if bad:
+              sys.exit("Stray fences found:\n" + "\n".join(bad))
+          EOF
+          python -m compileall -f -q src scripts
+      - name: Build and publish benchmark dataset
+        env:
+          ZENODO_TOKEN: ${{ secrets.ZENODO_TOKEN }}
+          ZENODO_DRY_RUN: ${{ github.event_name == 'schedule' && 'false' || inputs.dry_run }}
+          ZENODO_SANDBOX: ${{ github.event_name == 'schedule' && 'false' || inputs.sandbox }}
+          ZENODO_PUBLISH: ${{ github.event_name == 'schedule' && 'true' || inputs.publish }}
+          ZENODO_FORCE: ${{ github.event_name == 'schedule' && 'false' || inputs.force }}
+        run: python scripts/publish_zenodo.py
+      - name: Upload generated dataset artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: portus-fee-benchmark
+          path: dist_zenodo/
+          retention-days: 30
