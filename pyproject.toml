@@ -1,0 +1,48 @@
+[build-system]
+requires = ["setuptools>=77.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "portus-pay-fees"
+version = "0.1.0"
+description = "Zero-dependency Python calculator and CLI for digital-product payment fees (Whop, Stripe Managed Payments, Paddle, Shopify, Lemon Squeezy 2027 shutdown, Gumroad, Patreon)."
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.9"
+authors = [{ name = "Portus Payment Ops" }]
+keywords = [
+  "payments",
+  "merchant-of-record",
+  "lemon-squeezy",
+  "stripe",
+  "paddle",
+  "whop",
+  "gumroad",
+  "shopify",
+  "fee-calculator",
+]
+classifiers = [
+  "Development Status :: 4 - Beta",
+  "Environment :: Console",
+  "Intended Audience :: Developers",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.9",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Topic :: Office/Business :: Financial",
+]
+dependencies = []
+
+[project.scripts]
+portus-pay-fees = "portus_pay_fees.cli:main"
+
+[project.urls]
+Homepage = "https://pay.portus.co.za/"
+Data = "https://pay.portus.co.za/fees.json"
+Documentation = "https://pay.portus.co.za/lemon-squeezy-shutdown-alternatives-2027"
+Repository = "https://github.com/scalestack-lab/portus-pay-fees"
+
+[tool.setuptools.packages.find]
+where = ["src"]
