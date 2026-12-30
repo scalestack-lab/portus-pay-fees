@@ -1,5 +1,8 @@
 name: Publish to PyPI
-
+- name: Check syntax and stray fences
+        run: |
+          python -c "import pathlib, sys; f=chr(96)*3; bad=[f'{p}:{i}' for p in pathlib.Path('.').rglob('*') if p.is_file() and (p.suffix in {'.py','.toml','.yml','.yaml'} or p.name=='LICENSE') for i,l in enumerate(p.read_text(encoding='utf-8', errors='ignore').splitlines(),1) if l.lstrip().startswith(f)]; sys.exit('\n'.join(['Stray fences:']+bad) if bad else 0)"
+          python -m compileall -q src
 on:
   workflow_dispatch:
   release:
