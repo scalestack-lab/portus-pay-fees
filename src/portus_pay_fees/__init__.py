@@ -1,4 +1,3 @@
-```python
 """Zero-dependency payment-processor fee benchmark utilities (Dec 2026)."""
 from .fees import (
     FEE_SNAPSHOT,
